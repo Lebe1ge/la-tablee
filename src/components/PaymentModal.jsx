@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { cartSubtotal } from "../utils/cartQuantity";
 import { TAX_RATE, taxLabel } from "../utils/tax";
+import CardForm from "./CardForm";
+import { isCardComplete, EMPTY_CARD } from "../utils/card";
 
 function generateOrderNumber() {
   return "DL-" + Math.floor(10000 + Math.random() * 90000);
@@ -14,7 +16,7 @@ export default function PaymentModal({ cart, onClose, onSuccess }) {
   const [step, setStep] = useState("summary");
   const [orderNumber] = useState(generateOrderNumber);
   const [orderTime] = useState(() => new Date());
-  const [form, setForm] = useState({ name: "", number: "", expiry: "", cvv: "" });
+  const [form, setForm] = useState(EMPTY_CARD);
 
   useEffect(() => {
     if (step !== "processing") return;
@@ -26,23 +28,7 @@ export default function PaymentModal({ cart, onClose, onSuccess }) {
     if (step !== "processing") onClose();
   }
 
-  function handleNumberChange(e) {
-    const digits = e.target.value.replace(/\D/g, "").slice(0, 16);
-    const formatted = digits.replace(/(.{4})/g, "$1 ").trim();
-    setForm((f) => ({ ...f, number: formatted }));
-  }
-
-  function handleExpiryChange(e) {
-    const raw = e.target.value.replace(/\D/g, "").slice(0, 4);
-    const formatted = raw.length > 2 ? raw.slice(0, 2) + "/" + raw.slice(2) : raw;
-    setForm((f) => ({ ...f, expiry: formatted }));
-  }
-
-  const canPay =
-    form.name.trim() &&
-    form.number.replace(/\s/g, "").length === 16 &&
-    form.expiry.length === 5 &&
-    form.cvv.length >= 3;
+  const canPay = isCardComplete(form);
 
   const formattedTime = orderTime.toLocaleString("en-GB", {
     day: "numeric",
@@ -92,54 +78,7 @@ export default function PaymentModal({ cart, onClose, onSuccess }) {
         {step === "card" && (
           <div className="modal-step">
             <h2 className="modal-title">Payment Details</h2>
-            <div className="card-form">
-              <label className="card-label">
-                Name on card
-                <input
-                  className="card-input"
-                  type="text"
-                  placeholder="Jane Smith"
-                  value={form.name}
-                  onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                />
-              </label>
-              <label className="card-label">
-                Card number
-                <input
-                  className="card-input"
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="1234 5678 9012 3456"
-                  value={form.number}
-                  onChange={handleNumberChange}
-                />
-              </label>
-              <div className="card-row">
-                <label className="card-label">
-                  Expiry
-                  <input
-                    className="card-input"
-                    type="text"
-                    inputMode="numeric"
-                    placeholder="MM/YY"
-                    value={form.expiry}
-                    onChange={handleExpiryChange}
-                  />
-                </label>
-                <label className="card-label">
-                  CVV
-                  <input
-                    className="card-input"
-                    type="text"
-                    inputMode="numeric"
-                    placeholder="123"
-                    maxLength={4}
-                    value={form.cvv}
-                    onChange={(e) => setForm((f) => ({ ...f, cvv: e.target.value.replace(/\D/g, "").slice(0, 4) }))}
-                  />
-                </label>
-              </div>
-            </div>
+            <CardForm form={form} setForm={setForm} />
             <div className="modal-actions">
               <button className="modal-btn-secondary" onClick={() => setStep("summary")}>Back</button>
               <button

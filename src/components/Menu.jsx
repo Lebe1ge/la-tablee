@@ -2,7 +2,7 @@ import { filterDishes } from "../utils/filterDishes";
 
 const CATEGORIES = ["All", "Starters", "Mains", "Desserts"];
 
-export default function Menu({ dishes, selectedCategory, onCategoryChange, onAddToCart }) {
+export default function Menu({ dishes, selectedCategory, onCategoryChange, onAddToCart, addLabel = "Add to cart", addDisabled = false }) {
   const filteredDishes = filterDishes(dishes, selectedCategory);
 
   return (
@@ -30,8 +30,8 @@ export default function Menu({ dishes, selectedCategory, onCategoryChange, onAdd
               <p>{dish.description}</p>
               <div className="dish-footer">
                 <span className="dish-price">€{dish.price.toFixed(2)}</span>
-                <button className="add-btn" onClick={() => onAddToCart(dish)}>
-                  Add to cart
+                <button className="add-btn" disabled={addDisabled} onClick={() => onAddToCart(dish)}>
+                  {addLabel}
                 </button>
               </div>
             </div>

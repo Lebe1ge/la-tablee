@@ -31,16 +31,17 @@ export function uniqueName(name, people) {
   return `${base} ${n}`;
 }
 
-export function createPerson(name, people, { isHost = false } = {}) {
+export function createPerson(name, people, { isHost = false, id: fixedId } = {}) {
   const usedColors = new Set(people.map((p) => p.color));
   const color = AVATAR_COLORS.find((c) => !usedColors.has(c)) ?? AVATAR_COLORS[people.length % AVATAR_COLORS.length];
-  const id = `p${people.length + 1}-${Math.random().toString(36).slice(2, 7)}`;
+  const id = fixedId ?? `p${people.length + 1}-${Math.random().toString(36).slice(2, 7)}`;
   return { id, name: uniqueName(name, people), color, isHost };
 }
 
-export function addPerson(people, name) {
+export function addPerson(people, name, id) {
   if (people.length >= MAX_PEOPLE || !isValidName(name)) return people;
-  return [...people, createPerson(name, people)];
+  if (id && people.some((p) => p.id === id)) return people;
+  return [...people, createPerson(name, people, { id })];
 }
 
 export function generateTableCode() {
@@ -194,4 +195,21 @@ export function computeShares(cart, people, taxRate, mode = "own") {
       ? `+€0.01 on ${roundedUp.join(" and ")} share${roundedUp.length > 1 ? "s" : ""} for rounding`
       : null,
   };
+}
+
+// Leaving the table: back to a solo cart, one line per dish.
+export function toSoloCart(cart) {
+  const solo = [];
+  for (const line of cart) {
+    const { id, name, description, price, category, emoji, quantity } = line;
+    const twin = solo.find((s) => s.id === id);
+    if (twin) twin.quantity += quantity;
+    else solo.push({ id, name, description, price, category, emoji, quantity });
+  }
+  return solo;
+}
+
+// Prototype analytics: events are only logged (see spec § 9).
+export function track(event, props = {}) {
+  console.info(`[track] ${event}`, props);
 }

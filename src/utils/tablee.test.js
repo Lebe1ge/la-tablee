@@ -155,3 +155,13 @@ test("the table is capped at 8 people", () => {
   for (let k = 0; k < 10; k += 1) crowd = addPerson(crowd, `Guest ${k}`);
   assert.equal(crowd.length, MAX_PEOPLE);
 });
+
+test("leaving the table merges the lines back per dish", async () => {
+  const { toSoloCart } = await import("./tablee.js");
+  let cart = addTableeItem([], tiramisu, "l");
+  cart = addTableeItem(cart, tiramisu, "s");
+  const solo = toSoloCart(cart);
+  assert.equal(solo.length, 1);
+  assert.equal(solo[0].quantity, 2);
+  assert.equal(solo[0].owners, undefined);
+});
