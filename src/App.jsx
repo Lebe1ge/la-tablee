@@ -12,8 +12,9 @@ import { addToCart as addItem, cartItemCount } from "./utils/cartQuantity";
 import { removeFromCart as removeItem } from "./utils/removeFromCart";
 import {
   createPerson, addPerson, generateTableCode, assignCartTo, addTableeItem, removeTableeLine,
-  setOwners, removePerson, toSoloCart, countDishesOf, MAX_PEOPLE, track,
+  setOwners, removePerson, toSoloCart, countDishesOf, setReady, readiness, MAX_PEOPLE, track,
 } from "./utils/tablee";
+import { hasSeenOnboarding, isCoachmarkDismissed, dismissCoachmark } from "./utils/onboarding";
 import "./App.css";
 
 // Simulated friends for user tests on a single device (spec US2).
@@ -35,6 +36,7 @@ export default function App() {
   const [simulated, setSimulated] = useState(false);
   const [typing, setTyping] = useState({});
   const [toasts, setToasts] = useState([]);
+  const [coachmark, setCoachmark] = useState(() => !isCoachmarkDismissed() && !hasSeenOnboarding());
   const timers = useRef([]);
   const pendingGuests = useRef(new Set());
   const toastId = useRef(0);
@@ -73,6 +75,8 @@ export default function App() {
     if (tablee) {
       if (tablee.locked) return;
       setCart((c) => addTableeItem(c, dish, tablee.actingAs));
+      // Adding a dish means you are still choosing.
+      setTablee((t) => ({ ...t, people: setReady(t.people, t.actingAs, false) }));
       return;
     }
     setCart(addItem(cart, dish));
@@ -124,11 +128,36 @@ export default function App() {
           if (k === guest.dishIds.length - 1) {
             setTyping((t) => ({ ...t, [id]: false }));
             pendingGuests.current.delete(guest.name);
+            later(900, () => markReady(id, true));
           }
         });
       });
     });
   }
+
+  function markReady(personId, ready) {
+    setTablee((t) => {
+      if (!t || !t.people.some((p) => p.id === personId)) return t;
+      return { ...t, people: setReady(t.people, personId, ready) };
+    });
+  }
+
+  // Toasts follow the readiness changes (kept out of the state updater so they fire once).
+  const readyIds = tablee ? tablee.people.filter((p) => p.ready).map((p) => p.id).join(",") : "";
+  const prevReady = useRef("");
+  useEffect(() => {
+    const before = new Set(prevReady.current.split(",").filter(Boolean));
+    prevReady.current = readyIds;
+    if (!tablee || tablee.locked) return;
+    const newlyReady = tablee.people.filter((p) => p.ready && !before.has(p.id));
+    newlyReady.forEach((p) => {
+      toast(`${p.isHost ? "You are" : `${p.name} is`} ready`, "✅");
+      track("tablee_person_ready", { name: p.name });
+    });
+    if (newlyReady.length > 0 && readiness(tablee.people).allReady) {
+      toast("Everyone's ready, you can lock the table", "🔒");
+    }
+  }, [readyIds]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function lockTable() {
     const late = stopSimulation();
@@ -193,9 +222,41 @@ export default function App() {
         </div>
         <div className="header-actions">
           {!tablee && (
-            <button type="button" className="tablee-start-btn" onClick={() => setShowTableeModal(true)}>
-              🍽️ Start a Tablée
-            </button>
+            <div className="tablee-start-wrap">
+              <button
+                type="button"
+                className="tablee-start-btn"
+                onClick={() => { setCoachmark(false); dismissCoachmark(); setShowTableeModal(true); }}
+              >
+                🍽️ Start a Tablée
+                {!hasSeenOnboarding() && <span className="tablee-new-badge">NEW</span>}
+              </button>
+              {coachmark && (
+                <div className="coachmark" role="dialog" aria-label="New feature">
+                  <span className="coachmark-emoji" aria-hidden="true">🥳</span>
+                  <div className="coachmark-body">
+                    <strong>New: order with friends</strong>
+                    <span>Everyone picks their dishes and pays exactly their share.</span>
+                    <div className="coachmark-actions">
+                      <button
+                        type="button"
+                        className="coachmark-try"
+                        onClick={() => { setCoachmark(false); dismissCoachmark(); setShowTableeModal(true); }}
+                      >
+                        Try it
+                      </button>
+                      <button
+                        type="button"
+                        className="coachmark-later"
+                        onClick={() => { setCoachmark(false); dismissCoachmark(); }}
+                      >
+                        Later
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
           )}
           <button
             type="button"
@@ -217,7 +278,9 @@ export default function App() {
           cart={cart}
           typing={typing}
           onActAs={(id) => setTablee((t) => ({ ...t, actingAs: id }))}
+          onToggleReady={(id) => markReady(id, !tablee.people.find((p) => p.id === id)?.ready)}
           onInvite={() => setShowTableeModal(true)}
+          onLock={lockTable}
           onLeave={leaveTablee}
         />
       )}

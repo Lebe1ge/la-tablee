@@ -98,6 +98,27 @@ l'argent, puis court après les remboursements (Lydia, « je te dois combien dé
 - [ ] Retirer un invité : ses plats reviennent à l'organisateur (avec un toast « Sam's dishes moved to you »).
 - [ ] « Leave Tablée » remet l'app en mode solo, le panier conservé et attribué à l'organisateur.
 
+**US8 · Savoir quand tout le monde est prêt** — En tant qu'organisateur, je vois qui a fini sa commande pour savoir quand passer au paiement. *(ajoutée le 02/12 après revue du prototype)*
+- [ ] Chaque convive peut dire « I'm done » (bouton dans le bandeau, pour la personne sélectionnée) ; « Edit order » annule.
+- [ ] Un convive prêt a une coche verte sur son avatar dans le bandeau et « Ready ✓ » dans sa section du panier.
+- [ ] Le bandeau affiche « 2/4 ready », puis « Everyone's ready! » avec un bouton vert **Lock & pay** qui pulse.
+- [ ] Ajouter un plat pour une personne prête la repasse en « pas prête ».
+- [ ] Toasts : « Léa is ready », puis « Everyone's ready, you can lock the table ».
+- [ ] L'organisateur peut verrouiller avant que tout le monde soit prêt ; le panier l'avertit alors (« Sam, Inès not ready yet »).
+- [ ] Les invités simulés passent prêts ~1 s après leur dernier plat.
+
+**US9 · Découvrir la feature (onboarding)** — En tant qu'utilisateur qui ne connaît pas la Tablée, je la découvre et je comprends en 15 s comment elle marche.
+- [ ] Badge **NEW** sur le bouton « Start a Tablée » tant que l'onboarding n'a pas été vu.
+- [ ] Bulle d'annonce sous le bouton à la première visite : « New: order with friends », boutons **Try it** et **Later** ; fermée pour de bon après un clic.
+- [ ] Au premier lancement, un carrousel de 3 écrans animés avant le prénom : *Invite your table*, *Everyone picks their own*, *Everyone pays their share* ; points de navigation, flèches du clavier, **Skip**.
+- [ ] Vu une fois par appareil (localStorage) ; « ▶ How it works » le rejoue.
+
+**US10 · Partager l'invitation** — En tant qu'organisateur, j'envoie le lien là où mes amis sont déjà.
+- [ ] Boutons **WhatsApp**, **SMS**, **Email** avec un message prérempli (« Alex invites you to a Tablée… » + lien).
+- [ ] **More** ouvre la feuille de partage native du téléphone quand elle existe.
+- [ ] **QR code** télécharge le QR en SVG (pour l'afficher sur un écran ou l'imprimer).
+- [ ] Chaque partage est tracé avec son canal.
+
 ## 6. Règles de gestion
 
 - Taxe : le taux existant de l'app (`TAX_RATE`), appliquée au prorata du sous-total de chacun.
@@ -136,7 +157,7 @@ Exemple : total €47.70 en « Split evenly » à 4 → 1193 + 1193 + 1192 + 119
 - **Panier moyen des commandes Tablée vs solo** (impact business).
 - **Taux de complétion d'une Tablée** = Tablées payées / Tablées lancées (funnel).
 
-Événements : `tablee_started`, `tablee_guest_joined`, `tablee_item_assigned {shared: bool, ways}`,
+Événements : `tablee_onboarding_done`, `tablee_started`, `tablee_link_shared {channel}`, `tablee_guest_joined`, `tablee_person_ready`, `tablee_item_assigned {shared: bool, ways}`,
 `tablee_locked`, `tablee_split_mode_selected {mode}`, `tablee_share_paid`, `tablee_completed {guests, total}`.
 Dans le prototype : `console.info` seulement.
 
@@ -150,7 +171,7 @@ Dans le prototype : `console.info` seulement.
 
 ## 11. Releases
 
-- **R1 (ce prototype, pour le test utilisateur)** : US1 à US6, invités simulés.
+- **R1 (ce prototype, pour le test utilisateur)** : US1 à US10, invités simulés.
 - **R2** : vrais invités en temps réel (lien ouvert sur un autre téléphone), paiement réel par part,
   relance des retardataires.
 - **R3** : Tablées récurrentes (« le déj du jeudi »), budgets par personne, plats favoris du groupe.

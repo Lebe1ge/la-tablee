@@ -165,3 +165,16 @@ test("leaving the table merges the lines back per dish", async () => {
   assert.equal(solo[0].quantity, 2);
   assert.equal(solo[0].owners, undefined);
 });
+
+test("readiness counts who is done and flags when everyone is", async () => {
+  const { setReady, readiness } = await import("./tablee.js");
+  let crowd = [host, lea, sam];
+  assert.deepEqual(readiness(crowd), { ready: 0, total: 3, allReady: false });
+  crowd = setReady(crowd, "l", true);
+  crowd = setReady(crowd, "s", true);
+  assert.deepEqual(readiness(crowd), { ready: 2, total: 3, allReady: false });
+  crowd = setReady(crowd, "h", true);
+  assert.equal(readiness(crowd).allReady, true);
+  crowd = setReady(crowd, "l", false);
+  assert.equal(readiness(crowd).allReady, false);
+});

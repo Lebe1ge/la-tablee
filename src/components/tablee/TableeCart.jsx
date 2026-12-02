@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Avatar, { AvatarStack } from "./Avatar";
-import { computeShares, formatCents } from "../../utils/tablee";
+import { computeShares, formatCents, readiness } from "../../utils/tablee";
 import { TAX_RATE, taxLabel } from "../../utils/tax";
 
 const FRACTIONS = { 2: "½", 3: "⅓", 4: "¼", 5: "⅕", 6: "⅙", 8: "⅛" };
@@ -67,6 +67,9 @@ export default function TableeCart({
             <header className="tablee-section-head">
               <Avatar person={person} size={30} />
               <span className="tablee-section-name">{person.name}{person.isHost ? " (you)" : ""}</span>
+              <span className={`tablee-status ${person.ready ? "tablee-status--ready" : ""}`}>
+                {person.ready ? "Ready ✓" : typing[person.id] ? "Choosing…" : "Not ready"}
+              </span>
               <span className="tablee-section-sub">{formatCents(subtotalCents)}</span>
               {!person.isHost && !tablee.locked && (
                 <button
@@ -131,6 +134,12 @@ export default function TableeCart({
         <div className="cart-totals-row total"><span>Total</span><span>{formatCents(bill.totalCents)}</span></div>
       </div>
 
+      {!readiness(tablee.people).allReady && (
+        <p className="tablee-not-ready">
+          ⏳ {tablee.people.filter((p) => !p.ready).map((p) => (p.isHost ? "you" : p.name)).join(", ")}
+          {" "}not ready yet. You can still lock, but they won't be able to add anything.
+        </p>
+      )}
       <button className="checkout-btn" disabled={cart.length === 0} onClick={onLock}>
         🔒 Lock the table &amp; pay
       </button>

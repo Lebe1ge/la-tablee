@@ -213,3 +213,15 @@ export function toSoloCart(cart) {
 export function track(event, props = {}) {
   console.info(`[track] ${event}`, props);
 }
+
+// ---- Readiness ------------------------------------------------------------
+// A person says "I'm done" when their order is complete; the host sees who is ready before locking.
+
+export function setReady(people, personId, ready) {
+  return people.map((p) => (p.id === personId ? { ...p, ready } : p));
+}
+
+export function readiness(people) {
+  const ready = people.filter((p) => p.ready).length;
+  return { ready, total: people.length, allReady: people.length > 0 && ready === people.length };
+}
