@@ -4,6 +4,7 @@ import Menu from "./components/Menu";
 import Cart from "./components/Cart";
 import PaymentModal from "./components/PaymentModal";
 import { addToCart as addItem, cartItemCount } from "./utils/cartQuantity";
+import { removeFromCart as removeItem } from "./utils/removeFromCart";
 import "./App.css";
 
 export default function App() {
@@ -24,7 +25,7 @@ export default function App() {
   }
 
   function removeFromCart(id) {
-    setCart(cart.filter((item) => item.id === id));
+    setCart(removeItem(cart, id));
   }
 
   const cartCount = cartItemCount(cart);
